@@ -102,3 +102,23 @@ async def test_retry_once_restores_between_attempts(monkeypatch):
 def test_timeout_is_covered_by_fallback_default():
     from pydantic_ai.exceptions import ModelAPIError, ModelRequestTimeout
     assert issubclass(ModelRequestTimeout, ModelAPIError)  # FallbackModel's default fallback_on
+
+
+async def test_failed_model_in_a_chain_is_logged_with_class_and_status(caplog):
+    from pydantic_ai import Agent
+    from pydantic_ai.exceptions import ModelHTTPError
+    from pydantic_ai.models.fallback import FallbackModel
+    from pydantic_ai.models.function import FunctionModel
+    from pydantic_ai.models.test import TestModel
+
+    def quota(messages, info):
+        raise ModelHTTPError(429, "gemini-pro", {"error": "SECRET-BODY quota exceeded"})
+
+    chain = FallbackModel(llm.LoggedModel(FunctionModel(quota), "google:gemini-pro"),
+                          llm.LoggedModel(TestModel(custom_output_text="ok"), "openrouter:backup"))
+    with caplog.at_level("WARNING", logger="margin.llm"):
+        result = await Agent(chain).run("hi")
+    assert result.output == "ok"  # the fallback still answers
+    lines = [r.getMessage() for r in caplog.records if "failed" in r.getMessage()]
+    assert lines == ["model google:gemini-pro failed: ModelHTTPError status=429"]
+    assert "SECRET" not in caplog.text and "backup" not in caplog.text

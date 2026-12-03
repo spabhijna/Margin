@@ -16,8 +16,13 @@ interface Msg {
 // the demo video only: it is shown just when the URL has ?debug=1.
 const DEBUG = new URLSearchParams(window.location.search).get('debug') === '1'
 
-const plain = (l: Line) =>
-  /[\\{}]/.test(l.latex) && l.sympy_expr ? l.sympy_expr.replace(/\*\*/g, '^') : l.latex
+// The line as the student would type it. Never show them a checker form: `**` becomes `^`, and a case
+// split that the reader gave as `x = 4 | x = -2` (or \text{ or } in LaTeX) is shown with the word "or".
+const plain = (l: Line) => {
+  const text = l.latex.replace(/\\text\{\s*([^}]*?)\s*\}/g, ' $1 ').replace(/\s+/g, ' ').trim()
+  const raw = /[\\{}]/.test(text) && l.sympy_expr ? l.sympy_expr.replace(/\*\*/g, '^') : text
+  return raw.replace(/\s*\|\s*/g, ' or ')
+}
 
 function Pill({ children, tone }: { children: React.ReactNode; tone: 'ok' | 'bad' | 'plain' }) {
   const cls = { ok: 'bg-emerald-100 text-emerald-800', bad: 'bg-red-100 text-pencil', plain: 'bg-rule/60 text-muted' }[tone]
@@ -197,7 +202,7 @@ export default function Tutor({ sessionId, lines: initialLines, language, onLang
           {view?.teacher_summary && (
             <div className="rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
               <h2 className="font-serif text-lg">Note for your teacher</h2>
-              <p className="mt-1 text-sm">{view.teacher_summary}</p>
+              <p className="mt-1 text-sm"><RichText text={view.teacher_summary} /></p>
             </div>
           )}
 

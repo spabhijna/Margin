@@ -16,6 +16,7 @@ from pydantic_ai import Agent
 from pydantic_ai.exceptions import FallbackExceptionGroup, ModelAPIError, UnexpectedModelBehavior
 from pydantic_ai.models import Model
 from pydantic_ai.models.fallback import FallbackModel
+from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.settings import ModelSettings
 
 from .config import get_settings
@@ -81,6 +82,29 @@ def _build(spec: Spec, api_keys: dict[str, str], retry: HttpRetryOptions | None)
     return GroqModel(spec.model, provider=GroqProvider(api_key=key))
 
 
+def describe_error(e: BaseException) -> str:
+    """One line for the log: error class and HTTP status if there is one. No body, so no secrets, and
+    the class tells quota (ModelQuotaExceededError, 429) from a bad model id (ModelHTTPError, 404)."""
+    status = getattr(e, "status_code", None)
+    return f"{type(e).__name__}" + (f" status={status}" if status else "")
+
+
+class LoggedModel(WrapperModel):
+    """Wraps one model of a chain and logs WHY it failed. FallbackModel hides that when a later model
+    answers, which makes quota and a wrong model id look the same from outside."""
+
+    def __init__(self, wrapped: Model, label: str):
+        super().__init__(wrapped)
+        self.spec_label = label
+
+    async def request(self, messages, model_settings, model_request_parameters):
+        try:
+            return await self.wrapped.request(messages, model_settings, model_request_parameters)
+        except Exception as e:
+            log.warning("model %s failed: %s", self.spec_label, describe_error(e))
+            raise
+
+
 def _spec_text(role: Role) -> str:
     s = get_settings()
     return {"reader": s.reader_models, "reasoning": s.reasoning_models, "fast": s.fast_models}[role]
@@ -103,7 +127,7 @@ def make_model(role: Role) -> Model:
     # With a chain, don't let the Google SDK retry an overloaded model for minutes (its default):
     # one attempt, then FallbackModel moves on. A lone model keeps the SDK's own retries.
     retry = HttpRetryOptions(attempts=1) if len(specs) > 1 else None
-    models = [_build(s, keys, retry) for s in specs]
+    models = [LoggedModel(_build(s, keys, retry), f"{s.provider}:{s.model}") for s in specs]
     return models[0] if len(models) == 1 else FallbackModel(*models)
 
 

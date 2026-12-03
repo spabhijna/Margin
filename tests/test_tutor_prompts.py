@@ -115,3 +115,9 @@ def test_correct_attempt_transfer_prompt_confirms_first_and_never_hints_at_error
 def test_transfer_prompts_forbid_repeating_the_original_problem():
     for confirm in (False, True):
         assert "must NOT be the original problem" in build_tutor_prompt(ctx("transfer", confirm_correct=confirm))
+
+
+def test_self_check_names_the_two_lines_compared_never_both_sides_of_one_line():
+    p = build_tutor_prompt(ctx("self_check", check_value="x = 1", k=2))
+    assert "into line 1 and into line 2" in p and "compare the results" in p
+    assert "Never say 'both sides of your first line'" in p
