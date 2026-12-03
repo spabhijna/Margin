@@ -1,0 +1,23 @@
+@import 'tailwindcss';
+@import 'katex/dist/katex.min.css';
+
+/* Palette: notebook paper, ink, and a red-pencil accent for "look here". */
+@theme {
+  --color-paper: #faf7f0;
+  --color-card: #fffdf8;
+  --color-ink: #26303b;
+  --color-muted: #6b7480;
+  --color-rule: #e4dccb;
+  --color-pencil: #c8412f;
+  --color-warn: #b7791f;
+  --color-warnbg: #fdf3dc;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}

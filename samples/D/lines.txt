@@ -1,0 +1,5 @@
+LHS = (1 - cos^2 A) cosec^2 A
+= cos^2 A cosec^2 A
+= cos^2 A x 1/sin^2 A
+= cot^2 A
+= 1 = RHS

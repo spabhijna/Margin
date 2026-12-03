@@ -1,0 +1,21 @@
+[
+  {
+    "message": "(x+3)^2 is x^2 + 3^2, you square each part"
+  },
+  {
+    "message": "I got 16 and 10, I'm not sure why they differ"
+  },
+  {
+    "message": "I don't get it"
+  },
+  {
+    "new_lines": [
+      "x^2 + 6x + 9 = 2x + 17",
+      "x^2 + 4x - 8 = 0",
+      "x = -2 + 2*sqrt(3) or x = -2 - 2*sqrt(3)"
+    ]
+  },
+  {
+    "message": "x = 1"
+  }
+]

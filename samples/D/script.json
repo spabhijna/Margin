@@ -1,0 +1,18 @@
+[
+  {
+    "message": "I thought 1 - cos^2 A just becomes cos^2 A"
+  },
+  {
+    "message": "sin^2 A + cos^2 A = 1, so 1 - cos^2 A must be sin^2 A"
+  },
+  {
+    "new_lines": [
+      "= sin^2 A x cosec^2 A",
+      "= sin^2 A x 1/sin^2 A",
+      "= 1 = RHS"
+    ]
+  },
+  {
+    "message": "1 + tan^2 A = sec^2 A"
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "message": "I don't know"
+  },
+  {
+    "message": "I don't understand what to do"
+  },
+  {
+    "append_lines": [
+      "x(x - 3) - 4(x - 3) = 0"
+    ]
+  },
+  {
+    "append_lines": [
+      "(x - 3)(x - 4) = 0",
+      "x = 3 or x = 4"
+    ]
+  },
+  {
+    "message": "x = 2 or x = 5"
+  }
+]

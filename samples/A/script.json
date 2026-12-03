@@ -1,0 +1,15 @@
+[
+  {
+    "message": "When a term moves to the other side its sign changes. I wrote +2x, it should be -2x."
+  },
+  {
+    "new_lines": [
+      "5x - 2x = 12 - 3",
+      "3x = 9",
+      "x = 3"
+    ]
+  },
+  {
+    "message": "x = 2"
+  }
+]
