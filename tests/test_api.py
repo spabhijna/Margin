@@ -61,9 +61,28 @@ def test_missing_attempt_is_422(client):
     assert client.post("/api/transcribe", data={"question_text": "x"}).status_code == 422
 
 
-def test_missing_question_is_400(client):
-    assert _post(client).status_code == 400
-    assert _post(client, question_text="   ").status_code == 400
+def test_attempt_only_upload_succeeds_and_solver_starts_from_the_read_question(client):
+    r = _post(client)
+    assert r.status_code == 200
+    assert client.calls["args"][1:] == (None, None)  # question_jpeg=None, question_text=None
+    state = sessions.get(r.json()["session_id"])
+    assert state.solver_question == "Expand (x+3)^2"
+
+
+def test_blank_question_from_reader_skips_solver_until_confirmed(client, monkeypatch):
+    async def blank(attempt, question_jpeg=None, question_text=None):
+        return FAKE.model_copy(update={"question_text": "  "})
+
+    monkeypatch.setattr(api, "transcribe", blank)
+    r = _post(client)
+    assert r.status_code == 200
+    sid = r.json()["session_id"]
+    state = sessions.get(sid)
+    assert state.solver_task is None
+    lines = [FAKE.lines[0].model_dump()]
+    assert client.put(f"/api/sessions/{sid}/lines", json={"question_text": "  ", "lines": lines}).status_code == 400
+    assert client.put(f"/api/sessions/{sid}/lines", json={"question_text": "Expand (x+3)^2", "lines": lines}).status_code == 200
+    assert state.solver_question == "Expand (x+3)^2" and state.solver_task is not None
 
 
 def test_bad_image_is_400(client):

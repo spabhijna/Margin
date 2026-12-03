@@ -34,6 +34,9 @@ Error types:
 - misconception: the student believes a wrong rule.
 - misread: the student solved a different question from the one asked.
 - strategy: a valid method that leads nowhere.
+Tie-break: if the explanation states the correct rule, or the student notices and names their own
+mistake, it is a slip, even when the rule was applied to only some terms. Use procedural only when
+the explanation itself describes doing the step a wrong way.
 If (and only if) the error is a misconception, give it in GENERAL form with letters (not the
 student's numbers): wrong_rule and right_rule. Otherwise misconception is null.
 Common misconceptions to look for (examples, not a closed list):

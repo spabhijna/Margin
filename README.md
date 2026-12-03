@@ -6,7 +6,7 @@ Demo video: <link to be added>
 
 ## What it does
 
-- The student uploads a photo of their handwritten attempt and the question (as a photo or typed).
+- The student uploads one photo of their handwritten work, with the question written at the top. The question is read from the same page (or built from line 1 if the page has no written question), and the student can correct it on the confirm screen, where they are asked to type it if it could not be found. The API still accepts an optional question photo or text, for scripts and tests.
 - Margin reads the work line by line, exactly as written, mistakes included. The student checks each line against their notebook, fixes any misread and removes stray marks before anything is judged.
 - If a line is wrong, Margin circles it on the student's own photo and asks how they got from the previous line to that one. It does not say what is wrong.
 - From the student's explanation it picks one way to help and gives one hint at a time: a pointed question, a substitution check, a right-versus-wrong rule side by side, a worked example with other numbers, and only as a last resort the one corrected line.
@@ -23,7 +23,7 @@ Demo video: <link to be added>
 **Pipeline.**
 
 ```
-photo + question
+one photo (question at the top, then the working)
    |  POST /api/transcribe          reader (vision LLM): lines verbatim, boxes, confidence
    |                                  -> second pass re-reads all lines from crops; a disagreement lowers confidence
    |                                solver starts in the background once the question text is known (hidden reference solution)
@@ -66,13 +66,23 @@ transfer question -> short teacher note
 - It is an LLM judge and can be wrong both ways. We saw a false positive (it flagged the tutor quoting the student's own line) and fixed it by adding the quoting rule to its definition. A miss is also possible.
 - The fallback template is English only.
 
-**Reliability.** The free tier of a model API returns 503 and 429 often, so each role has an ordered chain of `provider:model` entries: Gemini first, then OpenRouter (and Groq if configured) as fallbacks. There are three roles: `reader` (vision), `reasoning` (solver, checker, tutor) and `fast` (diagnose, interpret, leak guard, transfer judge). Each request has a timeout per model, after which the next model is tried. A failed tutor action is retried once after 2 seconds with the session rolled back to its prior state. If everything fails the student sees "The AI is busy right now" and the full error goes to the server log. Each call logs `llm stage=... model=... seconds=...`, and each skipped model's failure is logged with its error class and status (for example 429 quota versus 404 bad model id).
+**Reliability.** The free tier of a model API returns 503 and 429 often, so each role has an ordered chain of `provider:model` entries. Gemini is used only for the image task, reading the photo, because it returns the line boxes used to circle a line. The text roles run on Groq first (fast responses), with OpenRouter as fallback. There are three roles: `reader` (vision), `reasoning` (solver, checker, tutor) and `fast` (diagnose, interpret, leak guard, transfer judge). Each request has a timeout per model, after which the next model is tried. A failed tutor action is retried once after 2 seconds with the session rolled back to its prior state. If everything fails the student sees "The AI is busy right now" and the full error goes to the server log. Each call logs `llm stage=... model=... seconds=...`, and each skipped model's failure is logged with its error class and status (for example 429 quota versus 404 bad model id).
 
 **Not used, on purpose.** LangChain (heavy abstractions, hard to defend line by line), Streamlit/Gradio (an overlay on a photo plus chat is awkward there), Next.js (no server rendering needed), a database (a prototype session lives in memory).
 
 ## Setup
 
 Requirements: Python 3.12+, [uv](https://docs.astral.sh/uv/), Node 20+.
+
+Quick start: copy `.env.example` to `.env`, put your key in `GEMINI_API_KEY`, then:
+
+```bash
+./start.sh
+```
+
+It installs any missing dependencies, starts the backend on port 8000 and the frontend on port 5173, and stops both on Ctrl+C. `API_PORT` and `WEB_PORT` override the ports.
+
+Manual setup:
 
 ```bash
 cp .env.example .env        # then put your key in GEMINI_API_KEY
@@ -96,12 +106,12 @@ Environment variables (read by `margin/config.py`, from the environment or a git
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `GEMINI_API_KEY` | none | Google Gemini key (main provider) |
-| `OPENROUTER_API_KEY` | none | optional fallback provider |
-| `GROQ_API_KEY` | none | optional fallback provider (no default Groq model id; see `.env.example`) |
+| `GEMINI_API_KEY` | none | Google Gemini key, used only for reading the photo |
+| `GROQ_API_KEY` | none | Groq key, first choice for all text roles |
+| `OPENROUTER_API_KEY` | none | OpenRouter key, fallback for text roles and last fallback for the reader |
 | `READER_MODELS` | Gemini 3.8 flash, Gemini 3.1 flash-lite, an OpenRouter Gemma model | ordered `provider:model` list for transcription (vision models only) |
-| `REASONING_MODELS` | Gemini 3.1 pro, Gemini flash models, an OpenRouter Nemotron model | ordered list for the solver, checker and tutor |
-| `FAST_MODELS` | Gemini flash-lite, Gemini 3.8 flash, an OpenRouter Nemotron model | ordered list for quick judgements |
+| `REASONING_MODELS` | Groq `openai/gpt-oss-120b`, an OpenRouter Nemotron model | ordered list for the solver, checker and tutor |
+| `FAST_MODELS` | Groq `openai/gpt-oss-20b`, an OpenRouter Nemotron model | ordered list for quick judgements |
 | `READER_TIMEOUT` | `40` | seconds per request to one reader model before the next is tried |
 | `LLM_TIMEOUT` | `25` | the same for the other roles |
 | `READER_CROP_PASS` | `true` | re-read all lines from their crops (one extra model call) |
@@ -141,7 +151,7 @@ tests/            pytest: checker, picker, prompts, engine routing, API, reader 
 
 ## Testing and results
 
-`uv run pytest` runs 143 tests. The LLM layer is faked, so they are fast and offline. They cover the SymPy checker, the merge logic, the strategy picker (as tables), prompt gating (the hidden correction reaches only `reveal`), engine routing, and the API.
+`uv run pytest` runs 145 tests. The LLM layer is faked, so they are fast and offline. They cover the SymPy checker, the merge logic, the strategy picker (as tables), prompt gating (the hidden correction reaches only `reveal`), engine routing, and the API.
 
 Six scripted attempts were run end to end through the real API (reader on the rendered photo), plus sample B in Hinglish and Kannada from `lines.txt`. The reader kept the wrong lines intact on all six photos. Leak-guard blocks: 0 in these scripted runs. A live browser run of sample B did show a real block: the tutor's `self_check` draft stated the correct expansion of `(x+3)^2`, and it was regenerated once. That is the block the demo video shows.
 
@@ -193,7 +203,7 @@ Web (declared in `web/package.json`):
 - [Tailwind CSS](https://tailwindcss.com/) and `@tailwindcss/vite`: styling.
 - [Oxlint](https://oxc.rs/docs/guide/usage/linter): linting.
 
-Model providers: [Google Gemini](https://ai.google.dev/), [OpenRouter](https://openrouter.ai/) and [Groq](https://groq.com/) (optional fallbacks).
+Model providers: [Google Gemini](https://ai.google.dev/), [OpenRouter](https://openrouter.ai/) and [Groq](https://groq.com/).
 
 Fonts: the sample photos are rendered locally by `scripts/make_samples.py` with Bradley Hand Bold, a macOS system font. The font file is not in this repository and is not redistributed; only images of rendered text are. The web app names Inter and Iowan Old Style in its CSS but loads no font files and falls back to system fonts.
 

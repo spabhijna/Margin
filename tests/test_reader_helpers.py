@@ -81,3 +81,10 @@ async def test_failed_crop_call_keeps_page_confidences(monkeypatch):
     lines = [_line("a", 0.9)]
     out = await reader._crop_pass(Image.new("RGB", (100, 100)), lines)
     assert out[0].confidence == 0.9 and out[0].latex == "a"
+
+
+def test_page_prompt_keeps_working_lines_when_no_question_is_marked():
+    from margin.reader import PAGE_PROMPT
+    assert "do NOT move any of the student's" in PAGE_PROMPT
+    assert "Keep line 1 as line 1" in PAGE_PROMPT
+    assert "separate them: the question goes in question_text, NOT in lines" in PAGE_PROMPT

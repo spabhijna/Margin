@@ -38,6 +38,12 @@ Return:
 - question_text: the question as printed/written (plain text, with maths inline). If a separate
   question photo is given, read it from there. If the attempt photo contains both the question
   and the work, separate them: the question goes in question_text, NOT in lines.
+  If no question photo is given and the page has no separately written question (no heading such
+  as Q., Question, Solve, Find, Prove, or a printed problem), do NOT move any of the student's
+  lines out of `lines`. Keep line 1 as line 1, and set question_text to a short statement built
+  from the first line, e.g. 'Solve (x+3)^2 = 2x + 17' for an equation, or 'Simplify <expr>' for
+  an expression. Only treat text as the question when it is clearly marked or visibly separate
+  from the working.
 - question_latex: the question's maths as LaTeX if it is mainly one expression/equation, else null.
 - lines: ONE entry per line of the student's written work, top to bottom, in the order written
   (a line is one row of working, e.g. one equation; do not merge rows or split one row).

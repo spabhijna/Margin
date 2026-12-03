@@ -7,22 +7,16 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Ordered "provider:model" lists. Gemini first; the rest are fallbacks, tried in order when the
-# one before errors (503, 429, ...). Model ids were taken from the providers' own model lists
-# (OpenRouter /models: image input for the reader, strong reasoning for the reasoning role).
+# Ordered "provider:model" lists; later entries are fallbacks, tried in order when the one before
+# errors (503, 429, ...). Gemini is used only for the image task (reading the photo: it returns
+# the bounding boxes used to circle a line). Text roles run on Groq first (fast), OpenRouter second.
 DEFAULT_READER_MODELS = (
     "google:gemini-3.8-flash,google:gemini-3.1-flash-lite,"
     "openrouter:google/gemma-4-31b-it:free"
 )
-DEFAULT_REASONING_MODELS = (
-    "google:gemini-3.1-pro-preview,google:gemini-3.8-flash,google:gemini-3.1-flash-lite,"
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
-)
-# Quick, cheap judgements (interpret, leak guard, diagnose, transfer judge): flash-lite first.
-DEFAULT_FAST_MODELS = (
-    "google:gemini-3.1-flash-lite,google:gemini-3.8-flash,"
-    "openrouter:nvidia/nemotron-3.5-lightning:free"
-)
+DEFAULT_REASONING_MODELS = "groq:openai/gpt-oss-120b,openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
+# Quick, cheap judgements (interpret, leak guard, diagnose, transfer judge).
+DEFAULT_FAST_MODELS = "groq:openai/gpt-oss-20b,openrouter:nvidia/nemotron-3.5-lightning:free"
 
 
 def _flag(name: str, default: bool) -> bool:

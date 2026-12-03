@@ -23,8 +23,8 @@ def test_specs_without_key_are_skipped_silently_order_kept():
     assert usable_specs(text, {}) == []
 
 
-def _settings(monkeypatch, keys, reader="google:a,openrouter:b", reasoning="google:c"):
-    monkeypatch.setattr(llm, "get_settings", lambda: Settings(api_keys=keys, reader_models=reader, reasoning_models=reasoning))
+def _settings(monkeypatch, keys, reader="google:a,openrouter:b", reasoning="google:c", fast="google:e"):
+    monkeypatch.setattr(llm, "get_settings", lambda: Settings(api_keys=keys, reader_models=reader, reasoning_models=reasoning, fast_models=fast))
 
 
 def test_no_usable_model_is_a_clear_error(monkeypatch):

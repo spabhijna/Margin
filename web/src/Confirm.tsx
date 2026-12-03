@@ -77,6 +77,7 @@ export default function Confirm({ result, language, onLanguage, onConfirmed, ima
     }
   }
 
+  const noQuestion = question.trim() === ''
   const uncertain = lines.filter((l) => l.confidence < LOW_CONFIDENCE).length
 
   return (
@@ -113,7 +114,10 @@ export default function Confirm({ result, language, onLanguage, onConfirmed, ima
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           rows={2}
-          className="mt-1 w-full rounded-lg border border-rule bg-card p-3 outline-none focus:border-pencil"
+          placeholder="I couldn't find the question in your photo. Please type it here."
+          className={`mt-1 w-full rounded-lg border p-3 outline-none focus:border-pencil ${
+            noQuestion ? 'border-warn bg-warnbg' : 'border-rule bg-card'
+          }`}
         />
       </label>
 
@@ -229,11 +233,12 @@ export default function Confirm({ result, language, onLanguage, onConfirmed, ima
       <button
         type="button"
         onClick={submit}
-        disabled={saving || lines.length === 0}
+        disabled={saving || lines.length === 0 || noQuestion}
         className="w-full rounded-xl bg-ink py-3 font-medium text-paper transition disabled:opacity-40 md:w-auto md:px-8"
       >
         {saving ? 'Saving…' : 'These are my lines'}
       </button>
+      {noQuestion && <p className="text-sm text-warn">Type the question above to continue.</p>}
     </div>
   )
 }

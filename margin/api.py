@@ -51,8 +51,7 @@ async def post_transcribe(
 ) -> dict:
     has_text = bool(question_text and question_text.strip())
     has_image = question_image is not None and bool(question_image.filename)
-    if not has_text and not has_image:
-        raise HTTPException(400, "Give the question as a photo (question_image) or as text (question_text)")
+    # The question is optional: with neither, the reader pulls it out of the attempt photo (if it is there).
 
     attempt_jpeg = await _read_upload(attempt, "attempt")
     question_jpeg = await _read_upload(question_image, "question_image") if has_image else None
@@ -68,8 +67,10 @@ async def post_transcribe(
         sessions.discard(state)
         raise HTTPException(503, BUSY_MESSAGE)
 
-    if not has_text:  # question came from a photo: known only after reading
-        sessions.start_solver(state, transcription.question_text)
+    found = transcription.question_text.strip()
+    if not has_text and found:  # question came from a photo: known only after reading
+        sessions.start_solver(state, found)
+    # (nothing found: no solver yet, the confirm screen makes the student type the question)
     state.image = attempt_jpeg
     state.transcription = transcription
     if transcription.reader_model:
@@ -95,6 +96,8 @@ async def put_lines(session_id: str, body: ConfirmedLines) -> SessionState:
     state = _session_or_404(session_id)
     if not body.lines:
         raise HTTPException(400, "at least one line is required")
+    if not body.question_text.strip():
+        raise HTTPException(400, "the question is required")
     old = state.transcription
     state.transcription = Transcription(
         question_text=body.question_text,

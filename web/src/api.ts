@@ -11,14 +11,11 @@ async function fail(res: Response): Promise<never> {
   throw new Error(detail || `Request failed (${res.status})`)
 }
 
-export async function transcribe(
-  attempt: File,
-  question: { image: File | null; text: string },
-): Promise<TranscribeResult> {
+// One photo: the reader finds the question on the same page. (The API also takes an optional
+// question_image / question_text, used by scripts and tests, but the UI does not send them.)
+export async function transcribe(attempt: File): Promise<TranscribeResult> {
   const form = new FormData()
   form.append('attempt', attempt)
-  if (question.image) form.append('question_image', question.image)
-  if (question.text.trim()) form.append('question_text', question.text.trim())
   const res = await fetch('/api/transcribe', { method: 'POST', body: form })
   if (!res.ok) return fail(res)
   return res.json()
