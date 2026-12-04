@@ -2,7 +2,7 @@
 
 A Class 10 maths tutor that finds the first broken line in a student's handwritten attempt and guides them to fix it without giving the answer. The name is a teacher's note in the margin of a notebook: one circled line, one short hint, never the full solution.
 
-Demo video: [demo.mp4](demo.mp4) (3 min 42 s, silent with captions). Two students: **Student A** makes a small slip (moves `2x` across the `=` sign without changing its sign) and fixes it after one pointed question; **Student B** has a misconception (believes `(a+b)^2 = a^2 + b^2`), so Margin changes strategy to a right-versus-wrong rule contrast before B fixes the line. Waiting time is cut and typing is sped up.
+Demo video: [watch on Google Drive](https://drive.google.com/file/d/1nKmzCBGGSZBNw9rSDVajkPfyx9CK1__d/view?usp=sharing) (3 min 42 s, silent with captions; a copy is also in the repo as [demo.mp4](demo.mp4)). Two students: **Student A** makes a small slip (moves `2x` across the `=` sign without changing its sign) and fixes it after one pointed question; **Student B** has a misconception (believes `(a+b)^2 = a^2 + b^2`), so Margin changes strategy to a right-versus-wrong rule contrast before B fixes the line. Waiting time is cut and typing is sped up.
 
 ## What it does
 
