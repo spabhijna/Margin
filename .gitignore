@@ -13,3 +13,6 @@ wheels/
 .env
 node_modules/
 web/dist/
+
+# Raw screen recordings (the edited demo is demo.mp4)
+*.mov
